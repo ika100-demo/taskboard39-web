@@ -11,4 +11,7 @@
 #     expired_at: 2027-01-03
 #
 # Repo-owned: /platform:update never overwrites it.
-vulnerabilities: []
+vulnerabilities:
+  - id: CVE-2026-136270
+    statement: libc6 2.41-12+deb13u5 in the distroless nodejs24-debian13 base; Debian ships the fix (deb13u6) but no distroless image has it yet; accepted until the base is rebuilt, then pin the patched digest
+    expired_at: 2027-01-08
