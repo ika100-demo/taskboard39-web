@@ -113,20 +113,24 @@ describe("start page load failures", () => {
 
   it("AC-001.6 shows Tasks could not be loaded when the API is slower than 5 seconds", async () => {
     vi.useFakeTimers();
+    const signals: Array<AbortSignal | null | undefined> = [];
     stubFetch(
       (_url, init) =>
         new Promise<Response>((_resolve, reject) => {
+          signals.push(init?.signal);
+          // The stub settles on a timer the test controls: a slow API times out at 5000 ms.
+          setTimeout(() => reject(timeoutError()), 5000);
           const signal = init?.signal;
-          if (!signal) return; // never answers: the page would hang
-          const abort = () => reject(signal.reason ?? timeoutError());
-          if (signal.aborted) abort();
-          else signal.addEventListener("abort", abort);
+          if (signal) signal.addEventListener("abort", () => reject(signal.reason ?? timeoutError()));
         }),
     );
     const pending = HomePage();
-    await vi.advanceTimersByTimeAsync(5100);
+    for (let i = 0; i < 6; i++) await vi.advanceTimersByTimeAsync(1000);
     render(await pending);
 
+    expect(signals).toHaveLength(1);
+    expect(signals[0]).toBeDefined();
+    expect(signals[0]).not.toBeNull();
     expect(screen.getByText("Tasks could not be loaded")).toBeInTheDocument();
   });
 
@@ -228,7 +232,12 @@ describe("create form", () => {
     submit();
 
     await waitFor(() => expect(posts(fn)).toHaveLength(1));
-    expect(titleInput()).not.toHaveAttribute("aria-invalid", "true");
+    expect(JSON.parse(String((posts(fn)[0][1] as RequestInit).body))).toEqual({
+      title: ` ${title} `,
+      due_date: null,
+    });
+    await waitFor(() => expect(screen.getAllByRole("listitem")).toHaveLength(1));
+    await waitFor(() => expect(titleInput()).not.toHaveAttribute("aria-invalid", "true"));
   });
 
   it("AC-001.5 shows the msg of a 422 entry whose loc ends in title next to the title and keeps values", async () => {
@@ -306,7 +315,11 @@ describe("create form", () => {
     submit();
 
     await waitFor(() => expect(screen.getByText("Field required")).toBeInTheDocument());
-    expect(titleInput().value).toBe("Keep me");
+    const input = titleInput();
+    expect(input).toHaveAttribute("aria-invalid", "true");
+    const describedBy = document.getElementById(String(input.getAttribute("aria-describedby")));
+    expect(describedBy).toHaveTextContent("Field required");
+    expect(input.value).toBe("Keep me");
   });
 
   const saveFailures: Array<[string, Handler]> = [
@@ -333,23 +346,27 @@ describe("create form", () => {
   }
 
   it("AC-001.7 shows Task could not be saved when the API is slower than 5 seconds", async () => {
+    const signals: Array<AbortSignal | null | undefined> = [];
     stubFetch(
       (_url, init) =>
         new Promise<Response>((_resolve, reject) => {
+          signals.push(init?.signal);
+          // The stub settles on a timer the test controls: a slow API times out at 5000 ms.
+          setTimeout(() => reject(timeoutError()), 5000);
           const signal = init?.signal;
-          if (!signal) return;
-          const abort = () => reject(signal.reason ?? timeoutError());
-          if (signal.aborted) abort();
-          else signal.addEventListener("abort", abort);
+          if (signal) signal.addEventListener("abort", () => reject(signal.reason ?? timeoutError()));
         }),
     );
     board([]);
     fill("Slow one", "2027-03-01");
     vi.useFakeTimers();
     submit();
-    await vi.advanceTimersByTimeAsync(5100);
+    for (let i = 0; i < 6; i++) await vi.advanceTimersByTimeAsync(1000);
     vi.useRealTimers();
 
+    expect(signals).toHaveLength(1);
+    expect(signals[0]).toBeDefined();
+    expect(signals[0]).not.toBeNull();
     await waitFor(() => expect(screen.getByText("Task could not be saved")).toBeInTheDocument());
     expect(titleInput().value).toBe("Slow one");
     expect(dueInput().value).toBe("2027-03-01");
