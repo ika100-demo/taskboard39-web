@@ -27,12 +27,22 @@ function timeoutError(): Error {
   return new DOMException("The operation timed out.", "TimeoutError");
 }
 
+// AbortSignal.timeout runs on Node's own clock, which fake timers do not move: drive it from the fake clock.
+function useFakeTimeoutSignals() {
+  vi.spyOn(AbortSignal, "timeout").mockImplementation((ms: number) => {
+    const controller = new AbortController();
+    setTimeout(() => controller.abort(timeoutError()), ms);
+    return controller.signal;
+  });
+}
+
 beforeEach(() => {
   process.env.TASK_API_URL = API;
 });
 
 afterEach(() => {
   vi.unstubAllGlobals();
+  vi.restoreAllMocks();
   vi.useRealTimers();
   delete process.env.TASK_API_URL;
 });
@@ -113,13 +123,14 @@ describe("start page load failures", () => {
 
   it("AC-001.6 shows Tasks could not be loaded when the API is slower than 5 seconds", async () => {
     vi.useFakeTimers();
+    useFakeTimeoutSignals();
     const signals: Array<AbortSignal | null | undefined> = [];
     stubFetch(
       (_url, init) =>
-        new Promise<Response>((_resolve, reject) => {
+        new Promise<Response>((resolve, reject) => {
           signals.push(init?.signal);
-          // The stub settles on a timer the test controls: a slow API times out at 5000 ms.
-          setTimeout(() => reject(timeoutError()), 5000);
+          // A slow API: it fails only when the app aborts the request, else it answers after 6000 ms.
+          setTimeout(() => resolve(json([])), 6000);
           const signal = init?.signal;
           if (signal) signal.addEventListener("abort", () => reject(signal.reason ?? timeoutError()));
         }),
@@ -349,10 +360,10 @@ describe("create form", () => {
     const signals: Array<AbortSignal | null | undefined> = [];
     stubFetch(
       (_url, init) =>
-        new Promise<Response>((_resolve, reject) => {
+        new Promise<Response>((resolve, reject) => {
           signals.push(init?.signal);
-          // The stub settles on a timer the test controls: a slow API times out at 5000 ms.
-          setTimeout(() => reject(timeoutError()), 5000);
+          // A slow API: it fails only when the app aborts the request, else it answers after 6000 ms.
+          setTimeout(() => resolve(json({ id: "new", title: "Slow one", due_date: "2027-03-01" }, 201)), 6000);
           const signal = init?.signal;
           if (signal) signal.addEventListener("abort", () => reject(signal.reason ?? timeoutError()));
         }),
@@ -360,6 +371,7 @@ describe("create form", () => {
     board([]);
     fill("Slow one", "2027-03-01");
     vi.useFakeTimers();
+    useFakeTimeoutSignals();
     submit();
     for (let i = 0; i < 6; i++) await vi.advanceTimersByTimeAsync(1000);
     vi.useRealTimers();
