@@ -282,7 +282,7 @@ describe("create form", () => {
                   type: "date_from_datetime_parsing",
                   loc: ["body", "due_date"],
                   msg: "Input should be a valid date",
-                  input: "2027-02-30",
+                  input: "2027-02-28",
                 },
               ],
             },
@@ -291,7 +291,7 @@ describe("create form", () => {
         : json([]),
     );
     board([]);
-    fill("Plan trip", "2027-02-30");
+    fill("Plan trip", "2027-02-28");
     submit();
 
     await waitFor(() => expect(screen.getByText("Input should be a valid date")).toBeInTheDocument());
@@ -300,7 +300,7 @@ describe("create form", () => {
     const describedBy = document.getElementById(String(input.getAttribute("aria-describedby")));
     expect(describedBy).toHaveTextContent("Input should be a valid date");
     expect(titleInput().value).toBe("Plan trip");
-    expect(input.value).toBe("2027-02-30");
+    expect(input.value).toBe("2027-02-28");
     expect(titleInput()).not.toHaveAttribute("aria-invalid", "true");
   });
 
