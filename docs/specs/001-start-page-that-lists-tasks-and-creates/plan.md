@@ -17,12 +17,14 @@ tasks:
     covers: [AC-001.1, AC-001.2, AC-001.6]
     parallel_safe: true
     depends_on: [t1]
+    done: true
   - id: t3
     title: TaskForm client component with browser check, field and form messages
     files: [app/_components/task-form.tsx, tests/task-form.test.tsx]
     covers: [AC-001.3, AC-001.4, AC-001.5, AC-001.7]
     parallel_safe: true
     depends_on: [t1]
+    done: true
   - id: t4
     title: Start page, TaskBoard, loading state, styles and contract adapter
     files: [app/page.tsx, app/loading.tsx, app/_components/task-board.tsx, app/_components/icons.tsx, app/_components/feature-card.tsx, app/globals.css, tests/page.test.tsx, tests/contract/adapter.ts, e2e/home.spec.ts, e2e/smoke.spec.ts]
