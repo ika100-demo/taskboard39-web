@@ -1,7 +1,7 @@
 ---
 spec_id: 001-start-page-that-lists-tasks-and-creates
 title: Start page that lists tasks and creates a task through the Task API
-status: building
+status: done
 priority: P1
 shape: web-nextjs
 parent: ika100-demo/taskboard39-gitops:001-persistent-tasks-in-postgres-with-web-ui
@@ -188,3 +188,4 @@ action or route handler that calls TASK_API_URL (cluster-internal). Document TAS
 - 2026-12-09 created from the system plan, with its criteria (spec 147)
 - 2026-12-09 approved
 - 2026-12-09 building
+- 2026-12-09 done
